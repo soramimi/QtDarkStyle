@@ -1054,7 +1054,22 @@ QRect DarkStyle::indicatorRect(const QStyleOption *option, const QWidget *widget
 
 QRect DarkStyle::subElementRect(SubElement r, const QStyleOption *opt, const QWidget *widget) const
 {
-	return Base::subElementRect(r, opt, widget);
+	QRect rect = Base::subElementRect(r, opt, widget);
+	if (r == SE_HeaderLabel) {
+		const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(opt);
+		if (header && header->sortIndicator != QStyleOptionHeader::None) {
+			const QRect arrow = Base::subElementRect(SE_HeaderArrow, opt, widget);
+			const int gap = pixelMetric(PM_HeaderMargin, opt, widget);
+			if (!(header->state & State_Horizontal)) {
+				rect.setBottom(std::min(rect.bottom(), arrow.top() - gap - 1));
+			} else if (header->direction == Qt::RightToLeft) {
+				rect.setLeft(std::max(rect.left(), arrow.right() + gap + 1));
+			} else {
+				rect.setRight(std::min(rect.right(), arrow.left() - gap - 1));
+			}
+		}
+	}
+	return rect;
 }
 	
 static int sliderPosition(const QStyleOptionSlider &slider, int value, int span)
@@ -2303,6 +2318,11 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 	if (ce == CE_HeaderLabel) {
 		if (auto const *o = qstyleoption_cast<QStyleOptionHeader const *>(option)) {
 			QRect rect = o->rect;
+			if (rect.isEmpty()) {
+				return;
+			}
+			p->save();
+			p->setClipRect(rect, Qt::IntersectClip);
 			if (!o->icon.isNull()) {
 				int iconExtent = pixelMetric(PM_SmallIconSize, option, widget);
 				QPixmap pixmap = o->icon.pixmap(QSize(iconExtent, iconExtent), (o->state & State_Enabled) ? QIcon::Normal : QIcon::Disabled);
@@ -2330,6 +2350,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 				leftmargin += 4;
 			}
 			drawItemText(p, rect.adjusted(leftmargin, 0, 0, 0), align, o->palette, (o->state & State_Enabled), o->text, QPalette::ButtonText);
+			p->restore();
 		}
 		return;
 	}
@@ -2472,11 +2493,6 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 
 			p->restore();
 		}
-		return;
-	}
-	if (ce == CE_Header) {
-		drawControl(CE_HeaderSection, option, p, widget);
-		drawControl(CE_HeaderLabel, option, p, widget);
 		return;
 	}
 	if (ce == CE_TabBarTab) {

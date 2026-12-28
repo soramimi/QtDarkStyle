@@ -338,6 +338,38 @@ private slots:
 			QCOMPARE(drawCombo().copy(comboArrow), dropdown.copy(comboArrow));
 		}
 	}
+
+	void headerSortIndicator()
+	{
+		for (auto direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+			QStyleOptionHeader header;
+			header.direction = direction;
+			header.orientation = Qt::Horizontal;
+			header.state = QStyle::State_Enabled | QStyle::State_Horizontal;
+			header.palette = style.standardPalette();
+			header.rect = QRect(0, 0, 60, 28);
+			header.textAlignment = Qt::AlignCenter;
+			auto draw = [&](QStyleOptionHeader::SortIndicator indicator) {
+				header.sortIndicator = indicator;
+				return render(header.rect.size(), [&](QPainter *p) {
+					style.drawControl(QStyle::CE_Header, &header, p);
+				});
+			};
+			const QImage none = draw(QStyleOptionHeader::None);
+			const QImage up = draw(QStyleOptionHeader::SortUp);
+			const QImage down = draw(QStyleOptionHeader::SortDown);
+			const QRect arrow = style.subElementRect(QStyle::SE_HeaderArrow, &header);
+			QVERIFY(header.rect.contains(arrow));
+			QVERIFY(!style.subElementRect(QStyle::SE_HeaderLabel, &header).intersects(arrow));
+			QVERIFY(up.copy(arrow) != down.copy(arrow));
+			QVERIFY(up.copy(arrow) != none.copy(arrow));
+			QVERIFY(down.copy(arrow) != none.copy(arrow));
+			header.text = QString(30, 'W');
+			const QImage labeled = draw(QStyleOptionHeader::SortUp);
+			QVERIFY(labeled != up);
+			QCOMPARE(labeled.copy(arrow), up.copy(arrow));
+		}
+	}
 };
 
 QTEST_MAIN(DarkStyleTest)
