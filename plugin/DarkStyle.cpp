@@ -1552,6 +1552,35 @@ static QRect progressFillRect(const QStyleOptionProgressBar &bar)
 
 void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPainter *p, const QWidget *widget) const
 {
+	if (ce == CE_PushButtonBevel || ce == CE_PushButtonLabel) {
+		if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
+			if (ce == CE_PushButtonBevel && !(button->features & QStyleOptionButton::Flat)) {
+				drawButton(p, button);
+			}
+			if (button->features & QStyleOptionButton::HasMenu) {
+				const QRect contents = subElementRect(SE_PushButtonContents, button, widget);
+				const int width = std::min(contents.width(), pixelMetric(PM_MenuButtonIndicator, button, widget));
+				QStyleOptionButton part = *button;
+				part.features &= ~QStyleOptionButton::HasMenu;
+				if (ce == CE_PushButtonBevel) {
+					part.rect = contents.adjusted(contents.width() - width, 0, 0, 0);
+					part.rect = visualRect(button->direction, contents, part.rect);
+					Base::drawPrimitive(PE_IndicatorArrowDown, &part, p, widget);
+				} else {
+					part.rect = visualRect(button->direction, contents, contents.adjusted(0, 0, -width, 0));
+					p->save();
+					p->setClipRect(part.rect, Qt::IntersectClip);
+					Base::drawControl(CE_PushButtonLabel, &part, p, widget);
+					p->restore();
+				}
+				return;
+			}
+		}
+		if (ce == CE_PushButtonBevel) {
+			return;
+		}
+	}
+
 	bool disabled = !(option->state & State_Enabled);
 #ifdef Q_OS_MAC
 	if (ce == CE_ToolBar) {
@@ -1636,10 +1665,6 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 			}
 
 			ir.translate(buttonShift);
-
-			if (o->features & QStyleOptionButton::HasMenu) {
-				ir = ir.adjusted(0, 0, -pixelMetric(PM_MenuButtonIndicator, o, widget), 0);
-			}
 
 			drawItemText(p, ir, tf, option->palette, (o->state & State_Enabled), o->text, QPalette::ButtonText);
 			return;
@@ -1794,25 +1819,6 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 					int h = r.height();
 					drawFrame(p, x, y, w, h, color, color);
 				}
-			}
-		}
-		return;
-	}
-	if (ce == CE_PushButtonBevel) {
-		if (auto const *o = qstyleoption_cast<QStyleOptionButton const *>(option)) {
-			if (o->features & QStyleOptionButton::Flat) {
-				// nop
-			} else {
-				drawButton(p, option);
-			}
-
-			if (o->features & QStyleOptionButton::HasMenu) {
-				int mbiw = 0, mbih = 0;
-				QRect r = subElementRect(SE_PushButtonContents, option, nullptr);
-				QStyleOptionButton newBtn = *o;
-				r = QRect(r.right() - mbiw - 2, option->rect.top() + (option->rect.height()/2) - (mbih/2), mbiw + 1, mbih + 1);
-				newBtn.rect = QStyle::visualRect(option->direction, option->rect, r);
-				drawPrimitive(PE_IndicatorArrowDown, &newBtn, p, widget);
 			}
 		}
 		return;
@@ -2519,10 +2525,12 @@ void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex 
 					QStyleOptionButton btn;
 					btn.QStyleOption::operator=(*option);
 					btn.rect = option->rect.adjusted(-1, -1, 1, 1);
-					if (sub & SC_ComboBoxArrow) {
-						btn.features = QStyleOptionButton::HasMenu;
-					}
-					drawControl(QStyle::CE_PushButton, &btn, p, widget);
+					drawControl(CE_PushButtonBevel, &btn, p, widget);
+				}
+				if (sub & SC_ComboBoxArrow) {
+					QStyleOptionComboBox arrow = *o;
+					arrow.rect = subControlRect(CC_ComboBox, o, SC_ComboBoxArrow, widget);
+					Base::drawPrimitive(PE_IndicatorArrowDown, &arrow, p, widget);
 				}
 			}
 		}

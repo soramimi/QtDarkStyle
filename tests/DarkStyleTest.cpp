@@ -289,6 +289,55 @@ private slots:
 			}
 		}
 	}
+
+	void menuArrows()
+	{
+		const QSize size(120, 32);
+		for (auto direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+			QStyleOptionButton button;
+			button.rect = QRect(QPoint(), size);
+			button.state = QStyle::State_Enabled;
+			button.direction = direction;
+			button.palette = style.standardPalette();
+			auto drawButton = [&]() {
+				return render(size, [&](QPainter *p) {
+					style.drawControl(QStyle::CE_PushButton, &button, p);
+				});
+			};
+			const QImage plain = drawButton();
+			button.features = QStyleOptionButton::HasMenu;
+			const QImage menu = drawButton();
+			const QRect contents = style.subElementRect(QStyle::SE_PushButtonContents, &button);
+			const int width = style.pixelMetric(QStyle::PM_MenuButtonIndicator, &button);
+			const QRect arrow = QStyle::visualRect(direction, contents, contents.adjusted(contents.width() - width, 0, 0, 0));
+			QVERIFY(menu.copy(arrow) != plain.copy(arrow));
+			button.text = QString(40, 'M');
+			QVERIFY(drawButton() != menu);
+			QCOMPARE(drawButton().copy(arrow), menu.copy(arrow));
+
+			QStyleOptionComboBox combo;
+			combo.rect = button.rect;
+			combo.state = button.state;
+			combo.palette = button.palette;
+			combo.direction = direction;
+			combo.editable = false;
+			combo.subControls = QStyle::SC_ComboBoxFrame;
+			auto drawCombo = [&]() {
+				return render(size, [&](QPainter *p) {
+					style.drawComplexControl(QStyle::CC_ComboBox, &combo, p);
+					style.drawControl(QStyle::CE_ComboBoxLabel, &combo, p);
+				});
+			};
+			const QImage frame = drawCombo();
+			combo.subControls |= QStyle::SC_ComboBoxArrow;
+			const QImage dropdown = drawCombo();
+			const QRect comboArrow = style.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxArrow);
+			QVERIFY(dropdown.copy(comboArrow) != frame.copy(comboArrow));
+			combo.currentText = button.text;
+			QVERIFY(drawCombo() != dropdown);
+			QCOMPARE(drawCombo().copy(comboArrow), dropdown.copy(comboArrow));
+		}
+	}
 };
 
 QTEST_MAIN(DarkStyleTest)
