@@ -106,11 +106,10 @@ struct TextureCacheItem {
 	QPixmap pm;
 };
 
-QString pixmapkey(QString const &name, QString const &role, QSize const &size, QColor const &color)
+QString pixmapKey(const QString &name, const QString &role, const QSize &size, DarkStyle::Theme theme, const QColor &color)
 {
-	QString key = "%1:%2:%3:%4:%5";
-	key = key.arg(name).arg(role).arg(size.width()).arg(size.height()).arg(QString::asprintf("%02X%02X%02X", color.red(), color.green(), color.blue()));
-	return key;
+	return QStringLiteral("QtDarkStyle:%1:%2:%3:%4x%5:%6")
+		.arg(int(theme)).arg(name, role).arg(size.width()).arg(size.height()).arg(color.rgba());
 }
 
 QImage loadImage(QString const &path, QString const &role = QString())
@@ -605,7 +604,7 @@ void DarkStyle::polish(QPalette &palette)
 
 QPixmap DarkStyle::pixmapFromImage(const QImage &image, QSize size) const
 {
-	QString key = pixmapkey(image.text("name"), image.text("role"), size, themeColor());
+	QString key = pixmapKey(image.text("name"), image.text("role"), size, theme(), themeColor());
 
 	QPixmap pm;
 	if (QPixmapCache::find(key, &pm)) {
@@ -2228,7 +2227,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 			}
 			QPixmap pm;
 			const QSize size = area.size();
-			key = pixmapkey("progress_bar", key, size, themeColor());
+			key = pixmapKey("progress_bar", key, size, theme(), themeColor());
 			if (!QPixmapCache::find(key, &pm)) {
 				QImage im = image->scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 				pm = QPixmap::fromImage(im);
@@ -2759,7 +2758,7 @@ void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex 
 
 			if ((option->subControls & SC_SliderGroove) && groove.isValid()) {
 				QRect rect(0, 0, groove.width(), groove.height());
-				QString key = pixmapkey("slider_groove", horizontal ? "horz" : "vert", rect.size(), themeColor());
+				QString key = pixmapKey("slider_groove", horizontal ? "horz" : "vert", rect.size(), theme(), themeColor());
 
 				QRectF grooveRect;
 				double r = std::min(groove.width(), groove.height()) / 2.0;
@@ -2856,7 +2855,7 @@ void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex 
 				// QRect r = handleRect.adjusted(1, 1, -1, -1);
 				QPainterPath path;
 				path.addEllipse(handleRect);
-				QString handlePixmapName = pixmapkey(QLatin1String("slider_handle"), "", handle.size(), themeColor());
+				QString handlePixmapName = pixmapKey(QLatin1String("slider_handle"), "", handle.size(), theme(), themeColor());
 				if (!QPixmapCache::find(handlePixmapName, &cache)) {
 					cache = QPixmap(handle.size());
 					cache.fill(Qt::transparent);

@@ -1,6 +1,7 @@
 #include "DarkStyle.h"
 #include <QMenuBar>
 #include <QPainter>
+#include <QPixmapCache>
 #include <QSlider>
 #include <QtTest>
 #include <climits>
@@ -195,6 +196,41 @@ private slots:
 		QCOMPARE(ticks(INT_MAX - 10, INT_MAX), reference);
 		QCOMPARE(ticks(INT_MIN, INT_MIN + 10), reference);
 		QVERIFY(ticks(INT_MIN, INT_MAX).pixelColor(188, 2).alpha() > 0);
+	}
+
+	void themeCache()
+	{
+		auto controls = [](const QStyle &s) {
+			return render(QSize(200, 90), [&](QPainter *p) {
+				QStyleOptionButton button;
+				button.rect = QRect(0, 0, 200, 30);
+				button.palette = s.standardPalette();
+				s.drawControl(QStyle::CE_PushButtonBevel, &button, p);
+
+				QStyleOptionSlider slider;
+				slider.palette = button.palette;
+				slider.state = QStyle::State_Enabled | QStyle::State_Horizontal;
+				slider.orientation = Qt::Horizontal;
+				slider.minimum = 0;
+				slider.maximum = 100;
+				slider.sliderPosition = 50;
+				slider.pageStep = 10;
+				slider.rect = QRect(0, 30, 200, 24);
+				slider.subControls = QStyle::SC_SliderHandle | QStyle::SC_SliderGroove;
+				s.drawComplexControl(QStyle::CC_Slider, &slider, p);
+				p->translate(0, 60);
+				slider.rect = QRect(0, 0, 200, 16);
+				slider.subControls = QStyle::SC_All;
+				s.drawComplexControl(QStyle::CC_ScrollBar, &slider, p);
+			});
+		};
+		QPixmapCache::clear();
+		const QImage expectedLight = controls(light);
+		QPixmapCache::clear();
+		const QImage expectedDark = controls(dark);
+		QVERIFY(expectedDark != expectedLight);
+		QCOMPARE(controls(light), expectedLight);
+		QCOMPARE(controls(dark), expectedDark);
 	}
 };
 
