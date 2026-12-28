@@ -78,6 +78,52 @@ private slots:
 		QVERIFY(mask.region.contains(option.rect.center()));
 		QVERIFY(!mask.region.contains(option.rect.topLeft()));
 	}
+
+	void itemText_data()
+	{
+		QTest::addColumn<QString>("text");
+		QTest::addColumn<int>("width");
+		QTest::addColumn<Qt::TextElideMode>("mode");
+
+		const QString text = QStringLiteral("先頭🙂日本語の長い項目名と絵文字🌸末尾").repeated(3);
+		QTest::newRow("left") << text << 100 << Qt::ElideLeft;
+		QTest::newRow("middle") << text << 100 << Qt::ElideMiddle;
+		QTest::newRow("right") << text << 100 << Qt::ElideRight;
+		QTest::newRow("none") << text << 100 << Qt::ElideNone;
+		QTest::newRow("narrow") << text << 5 << Qt::ElideRight;
+		QTest::newRow("short") << QStringLiteral("短い") << 200 << Qt::ElideRight;
+		QTest::newRow("long") << QString(8000, 'A') << 200 << Qt::ElideRight;
+	}
+
+	void itemText()
+	{
+		QFETCH(QString, text);
+		QFETCH(int, width);
+		QFETCH(Qt::TextElideMode, mode);
+
+		QImage actual(width, 32, QImage::Format_ARGB32);
+		actual.fill(Qt::transparent);
+		QImage expected = actual;
+		QStyleOptionViewItem option;
+		option.rect = actual.rect();
+		option.features = QStyleOptionViewItem::HasDisplay;
+		option.state = QStyle::State_Enabled;
+		option.font = QApplication::font();
+		option.text = text;
+		option.textElideMode = mode;
+
+		QPainter painter(&actual);
+		style.drawControl(QStyle::CE_ItemViewItem, &option, &painter);
+		painter.end();
+
+		const QRect rect = style.subElementRect(QStyle::SE_ItemViewItemText, &option).adjusted(2, 0, 0, 0);
+		QPainter reference(&expected);
+		reference.setFont(option.font);
+		const QString elided = reference.fontMetrics().elidedText(text, mode, rect.width());
+		style.drawItemText(&reference, rect, option.displayAlignment, option.palette, true, elided, QPalette::Text);
+		reference.end();
+		QCOMPARE(actual, expected);
+	}
 };
 
 QTEST_MAIN(DarkStyleTest)

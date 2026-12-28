@@ -51,7 +51,7 @@ private:
 	QColor themeColor(int level, int alpha = 255) const;
 	std::pair<QColor, QColor> buttonColor(State state) const;
 	std::tuple<QColor, QColor> sliderKnobColor() const;
-	void drawItemViewText(QPainter *p, const QStyleOptionViewItem *option, const QRect &rect, bool abbreviation) const;
+	void drawItemViewText(QPainter *p, const QStyleOptionViewItem *option, const QRect &rect) const;
 	QRect indicatorRect(const QStyleOption *option, const QWidget *widget, const QRect &rect) const;
 	qreal dpiScaled(qreal value, qreal dpi) const;
 	qreal dpiScaled(qreal value, const QPaintDevice *device) const;

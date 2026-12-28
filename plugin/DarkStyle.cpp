@@ -1232,25 +1232,15 @@ void DarkStyle::drawItemText(QPainter *painter, const QRect &rect, int flags, co
 	MyCommonStyle<QCommonStyle>::drawItemText(painter, rect, flags, pal, enabled, text, textRole);
 }
 
-void DarkStyle::drawItemViewText(QPainter *p, const QStyleOptionViewItem *option, const QRect &rect, bool abbreviation) const
+void DarkStyle::drawItemViewText(QPainter *p, const QStyleOptionViewItem *option, const QRect &rect) const
 {
+	if (rect.isEmpty()) {
+		return;
+	}
 	bool enabled = (option->state & State_Enabled);
 	p->save();
 	p->setFont(option->font);
-	QString text = option->text;
-	if (abbreviation) {
-		int n = text.size();
-		if (n > 1) {
-			QFontMetrics fm = p->fontMetrics();
-			int w = rect.width();
-			while (n > 1) {
-				if (fm.size(0, text).width() <= w) break;
-				n--;
-				text = text.mid(0, n);
-				text += "...";
-			}
-		}
-	}
+	const QString text = p->fontMetrics().elidedText(option->text, option->textElideMode, rect.width());
 	drawItemText(p, rect, option->displayAlignment, option->palette, enabled, text, QPalette::Text);
 	p->restore();
 }
@@ -2438,7 +2428,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 					p->setPen(o->palette.color(cg, QPalette::Text));
 					p->drawRect(textRect.adjusted(0, 0, -1, -1));
 				}
-				drawItemViewText(p, o, textRect, true);
+				drawItemViewText(p, o, textRect);
 			}
 
 
