@@ -2,6 +2,7 @@
 #include <QMenuBar>
 #include <QPainter>
 #include <QPixmapCache>
+#include <QProgressBar>
 #include <QSlider>
 #include <QTableView>
 #include <QtTest>
@@ -368,6 +369,42 @@ private slots:
 			const QImage labeled = draw(QStyleOptionHeader::SortUp);
 			QVERIFY(labeled != up);
 			QCOMPARE(labeled.copy(arrow), up.copy(arrow));
+		}
+	}
+
+	void progressText()
+	{
+		for (QStyle *s : {&dark, &light}) {
+			for (auto orientation : {Qt::Horizontal, Qt::Vertical}) {
+				QProgressBar bar;
+				bar.setStyle(s);
+				bar.setPalette(s->standardPalette());
+				bar.setOrientation(orientation);
+				bar.resize(orientation == Qt::Horizontal ? QSize(200, 28) : QSize(28, 200));
+				bar.setValue(50);
+				bar.setAlignment(Qt::AlignCenter);
+				auto image = [&]() {
+					return render(bar.size(), [&](QPainter *p) { bar.render(p); });
+				};
+				bar.setTextVisible(false);
+				const QImage hidden = image();
+				bar.setTextVisible(true);
+				const QImage percent = image();
+				QVERIFY(percent != hidden);
+				bar.setFormat(QStringLiteral("%v / %m"));
+				const QImage custom = image();
+				QVERIFY(custom != percent);
+				const QRect first = orientation == Qt::Horizontal ? QRect(0, 0, 100, 28) : QRect(0, 0, 28, 100);
+				const QRect second = orientation == Qt::Horizontal ? first.translated(100, 0) : first.translated(0, 100);
+				QVERIFY(custom.copy(first) != hidden.copy(first));
+				QVERIFY(custom.copy(second) != hidden.copy(second));
+				if (orientation == Qt::Vertical) {
+					bar.setTextDirection(QProgressBar::BottomToTop);
+					QVERIFY(image() != custom);
+				}
+				bar.setTextVisible(false);
+				QCOMPARE(image(), hidden);
+			}
 		}
 	}
 };

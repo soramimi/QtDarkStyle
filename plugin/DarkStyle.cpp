@@ -2234,6 +2234,41 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 #endif
 		return;
 	}
+	if (ce == CE_ProgressBarLabel) {
+		const auto *bar = qstyleoption_cast<const QStyleOptionProgressBar *>(option);
+		if (!bar || !bar->textVisible || bar->text.isEmpty()) {
+			return;
+		}
+		const QRect fill = progressFillRect(*bar);
+		auto drawLabel = [&](const QRegion &clip, const QColor &color) {
+			if (clip.isEmpty()) {
+				return;
+			}
+			p->save();
+			p->setClipRegion(clip, Qt::IntersectClip);
+			QRect rect = bar->rect;
+			if (!(bar->state & State_Horizontal)) {
+				p->translate(rect.topLeft());
+				if (bar->bottomToTop) {
+					p->translate(0, rect.height());
+					p->rotate(-90);
+				} else {
+					p->translate(rect.width(), 0);
+					p->rotate(90);
+				}
+				rect = QRect(QPoint(), rect.size().transposed());
+			}
+			const int flags = bar->textAlignment | Qt::AlignVCenter | Qt::TextSingleLine;
+			p->setPen(qGray(color.rgb()) > 127 ? QColor(0, 0, 0, 160) : QColor(255, 255, 255, 160));
+			p->drawText(rect.translated(0, 1), flags, bar->text);
+			p->setPen(color);
+			p->drawText(rect, flags, bar->text);
+			p->restore();
+		};
+		drawLabel(QRegion(bar->rect).subtracted(fill), bar->palette.color(QPalette::Text));
+		drawLabel(fill, Qt::white);
+		return;
+	}
 	if (ce == CE_ProgressBarGroove || ce == CE_ProgressBarContents) {
 		if (auto const *o = qstyleoption_cast<QStyleOptionProgressBar const *>(option)) {
 
@@ -2508,6 +2543,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 	if (ce == CE_ProgressBar) {
 		drawControl(CE_ProgressBarGroove, option, p, widget);
 		drawControl(CE_ProgressBarContents, option, p, widget);
+		drawControl(CE_ProgressBarLabel, option, p, widget);
 		return;
 	}
 	Base::drawControl(ce, option, p, widget);
