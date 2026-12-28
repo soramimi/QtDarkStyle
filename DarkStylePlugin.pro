@@ -16,7 +16,6 @@ unix:QMAKE_CXXFLAGS += -Wall -Wextra -Werror=return-type -Werror=trigraphs -Wno-
 DEFINES += QT_DEPRECATED_WARNINGS
 
 SOURCES += \
-	plugin/LightStyle.cpp \
 	plugin/MyCommonStyle.cpp \
     plugin/NinePatch.cpp \
     plugin/DarkStyle.cpp \
@@ -25,7 +24,6 @@ SOURCES += \
 
 HEADERS += \
     DarkStyleInterface.h \
-	plugin/LightStyle.h \
 	plugin/MyCommonStyle.h \
     plugin/NinePatch.h \
     plugin/DarkStyle.h \

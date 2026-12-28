@@ -243,8 +243,6 @@ struct DarkStyle::Private {
 	QImage progress_horz;
 	QImage progress_vert;
 
-	QImage check_msdf;
-
 	TraditionalWindowsStyleTreeControl legacy_windows;
 
 	bool dpi_scaling_enabled = true;
@@ -534,8 +532,6 @@ void DarkStyle::loadImages()
 		correct_image_level(&m->vsb.slider.im_normal   , true, wl, ww, gamma);
 		correct_image_level(&m->vsb.slider.im_pressed  , true, wl, ww, gamma);
 	}
-
-	m->check_msdf = loadImage(QLatin1String(":/themes/check.msdf.png"));
 
 	m->checkbox_checked_svg = std::make_shared<QSvgRenderer>(QLatin1String(":/themes/checkbox_checked.svg"));
 	m->checkbox_unchecked_svg = std::make_shared<QSvgRenderer>(QLatin1String(":/themes/checkbox_unchecked.svg"));

@@ -1,6 +1,5 @@
 #include "DarkStyle.h"
 #include "DarkStylePlugin.h"
-#include "LightStyle.h"
 #include "TraditionalWindowsStyleTreeControl.h"
 
 #include <QApplication>
