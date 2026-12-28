@@ -7,3 +7,4 @@ Makefile*
 .qmake.stash
 build/
 .qtcreator/
+/_bin/

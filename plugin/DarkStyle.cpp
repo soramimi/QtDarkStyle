@@ -16,7 +16,7 @@
 #include <climits>
 #include "darkstylehelper.i"
 
-// #define THEME DarkStyle::Theme::Dark
+// #define THEME DarkStyleImpl::Theme::Dark
 
 #define MBI_NORMAL                  1
 #define MBI_HOT                     2
@@ -101,7 +101,7 @@ QImage render_msdf_image(QImage const &msdfimage, QSize size)
 }
 
 
-QString pixmapKey(const QString &name, const QString &role, const QSize &size, DarkStyle::Theme theme, const QColor &color)
+QString pixmapKey(const QString &name, const QString &role, const QSize &size, DarkStyleImpl::Theme theme, const QColor &color)
 {
 	return QStringLiteral("QtDarkStyle:%1:%2:%3:%4x%5:%6")
 		.arg(int(theme)).arg(name, role).arg(size.width()).arg(size.height()).arg(color.rgba());
@@ -220,11 +220,11 @@ public:
 
 } // namespace
 
-// DarkStyle
+// DarkStyleImpl
 
 // static const int TEXTURE_CACHE_SIZE = 100;
 
-struct DarkStyle::Private {
+struct DarkStyleImpl::Private {
 	
 	QColor theme_color;
 
@@ -250,74 +250,74 @@ struct DarkStyle::Private {
 	QPalette palette;
 };
 
-DarkStyle::DarkStyle(Theme theme, QColor theme_color)
+DarkStyleImpl::DarkStyleImpl(Theme theme, QColor theme_color)
 	: MyCommonStyle(theme)
 	, m(new Private)
 {
 	updateTheme(theme_color);
 }
 
-DarkStyle::~DarkStyle()
+DarkStyleImpl::~DarkStyleImpl()
 {
 	delete m;
 }
 
-// void DarkStyle::setTheme(Theme theme)
+// void DarkStyleImpl::setTheme(Theme theme)
 // {
 // 	theme_ = theme;
 // }
 
 
-void DarkStyle::setDpiScalingEnabled(bool f)
+void DarkStyleImpl::setDpiScalingEnabled(bool f)
 {
 	m->dpi_scaling_enabled = f;
 }
 
-QPalette DarkStyle::standardPalette() const
+QPalette DarkStyleImpl::standardPalette() const
 {
 	return m->palette;
 }
 
-bool DarkStyle::isDpiScalingEnabled() const
+bool DarkStyleImpl::isDpiScalingEnabled() const
 {
 	return m->dpi_scaling_enabled;
 }
 
-qreal DarkStyle::dpiScaled(qreal value, qreal dpi) const
+qreal DarkStyleImpl::dpiScaled(qreal value, qreal dpi) const
 {
 	return DarkStyleHelper::dpiScaled(value, dpi);
 }
 
-qreal DarkStyle::dpiScaled(qreal value, const QPaintDevice *device) const
+qreal DarkStyleImpl::dpiScaled(qreal value, const QPaintDevice *device) const
 {
 	return DarkStyleHelper::dpiScaled(value, device);
 }
 
-qreal DarkStyle::dpiScaled(qreal value, const QStyleOption *option) const
+qreal DarkStyleImpl::dpiScaled(qreal value, const QStyleOption *option) const
 {
 	return DarkStyleHelper::dpiScaled(value, option);
 }
 
-void DarkStyle::setThemeColor(QColor const &color)
+void DarkStyleImpl::setThemeColor(QColor const &color)
 {
 	if (updateTheme(color) && QApplication::style() == this) {
 		QApplication::setPalette(m->palette);
 	}
 }
 
-QColor DarkStyle::themeColor() const
+QColor DarkStyleImpl::themeColor() const
 {
 	return m->theme_color;
 }
 
-QColor DarkStyle::themeColor(int level, int alpha) const
+QColor DarkStyleImpl::themeColor(int level, int alpha) const
 {
 	QColor c = level_correct(themeColor(), 128 + 255 - level, 255, 1.0);
 	c.setAlpha(alpha);
 	return c;
 }
 
-std::pair<QColor, QColor> DarkStyle::buttonColor(QStyle::State state) const
+std::pair<QColor, QColor> DarkStyleImpl::buttonColor(QStyle::State state) const
 {
 	bool pressed = (state & QStyle::State_Sunken);
 
@@ -338,12 +338,12 @@ std::pair<QColor, QColor> DarkStyle::buttonColor(QStyle::State state) const
 	return {};
 }
 
-std::pair<QColor, QColor> DarkStyle::menuBorderColors() const
+std::pair<QColor, QColor> DarkStyleImpl::menuBorderColors() const
 {
 	return buttonColor(QStyle::State_Raised);
 }
 
-std::tuple<QColor, QColor> DarkStyle::sliderKnobColor() const
+std::tuple<QColor, QColor> DarkStyleImpl::sliderKnobColor() const
 {
 	if (theme() == Theme::Dark) {
 		return { themeColor(160), themeColor(64) };
@@ -394,12 +394,12 @@ static void correct_image_level(ButtonImages *images, bool ninepatch, float wl, 
 	correct_image_level(&images->im_pressed, ninepatch, wl, ww, gamma);
 }
 
-void DarkStyle::setScrollBarExtent(int n)
+void DarkStyleImpl::setScrollBarExtent(int n)
 {
 	m->scroll_bar_extent = n;
 }
 
-QImage DarkStyle::colorizeImage(QImage image)
+QImage DarkStyleImpl::colorizeImage(QImage image)
 {
 	int w = image.width();
 	int h = image.height();
@@ -417,7 +417,7 @@ QImage DarkStyle::colorizeImage(QImage image)
 	return image;
 }
 
-QImage DarkStyle::loadColorizedImage(QString const &path, QString const &role)
+QImage DarkStyleImpl::loadColorizedImage(QString const &path, QString const &role)
 {
 	QImage image = loadImage(path);
 	image = colorizeImage(image);
@@ -426,7 +426,7 @@ QImage DarkStyle::loadColorizedImage(QString const &path, QString const &role)
 	return image;
 }
 
-ButtonImages DarkStyle::generateButtonImages(QString const &path)
+ButtonImages DarkStyleImpl::generateButtonImages(QString const &path)
 {
 	QImage source = loadImage(path).convertToFormat(QImage::Format_ARGB32);
 	ButtonImages buttons;
@@ -466,7 +466,7 @@ ButtonImages DarkStyle::generateButtonImages(QString const &path)
 	return buttons;
 }
 
-QImage DarkStyle::generateHoverImage(QImage const &source)
+QImage DarkStyleImpl::generateHoverImage(QImage const &source)
 {
 	QImage newimage;
 	int w = source.width();
@@ -492,7 +492,7 @@ QImage DarkStyle::generateHoverImage(QImage const &source)
 	return newimage;
 }
 
-void DarkStyle::loadImages()
+void DarkStyleImpl::loadImages()
 {
 	m->button_normal         = loadColorizedImage(QLatin1String(":/darktheme/button/button_normal.png"), QLatin1String("normal"));
 	m->button_press          = loadColorizedImage(QLatin1String(":/darktheme/button/button_press.png"), QLatin1String("press"));
@@ -543,13 +543,13 @@ void DarkStyle::loadImages()
 	if (!m->radiobutton_unchecked_svg->isValid()) m->radiobutton_unchecked_svg.reset();
 }
 
-void DarkStyle::polish(QPalette &palette)
+void DarkStyleImpl::polish(QPalette &palette)
 {
 	// QApplication::setPalette() からも呼ばれるため、ここでは再生成しない。
 	palette = m->palette;
 }
 
-bool DarkStyle::updateTheme(const QColor &color)
+bool DarkStyleImpl::updateTheme(const QColor &color)
 {
 	const QColor next = color.isValid() ? color : QColor(Qt::white);
 	if (next == m->theme_color) {
@@ -596,7 +596,7 @@ bool DarkStyle::updateTheme(const QColor &color)
 	return true;
 }
 
-QPixmap DarkStyle::pixmapFromImage(const QImage &image, QSize size, QSize ninePatchSize) const
+QPixmap DarkStyleImpl::pixmapFromImage(const QImage &image, QSize size, QSize ninePatchSize) const
 {
 	if (image.isNull() || size.isEmpty()) {
 		return {};
@@ -622,14 +622,14 @@ QPixmap DarkStyle::pixmapFromImage(const QImage &image, QSize size, QSize ninePa
 	return pm;
 }
 
-void DarkStyle::drawNinePatchImage(QPainter *p, const QImage &image, const QRect &r, int w, int h) const
+void DarkStyleImpl::drawNinePatchImage(QPainter *p, const QImage &image, const QRect &r, int w, int h) const
 {
 	if (w > 0 && h > 0) {
 		p->drawPixmap(r.topLeft(), pixmapFromImage(image, r.size(), QSize(w, h)));
 	}
 }
 
-void DarkStyle::drawGutter(QPainter *p, const QRect &r) const
+void DarkStyleImpl::drawGutter(QPainter *p, const QRect &r) const
 {
 	int x = r.x();
 	int y = r.y();
@@ -647,7 +647,7 @@ void DarkStyle::drawGutter(QPainter *p, const QRect &r) const
 	}
 }
 
-void DarkStyle::drawSelectedItemFrame(QPainter *p, QRect rect, bool focus) const
+void DarkStyleImpl::drawSelectedItemFrame(QPainter *p, QRect rect, bool focus) const
 {
 	QColor color = focus ? selectionColor() : QColor(128, 128, 128);
 
@@ -696,7 +696,7 @@ void DarkStyle::drawSelectedItemFrame(QPainter *p, QRect rect, bool focus) const
 	p->drawPixmap(x, y, w, h, pixmap);
 }
 
-void DarkStyle::drawFocusFrame(QPainter *p, QRect const &rect, int margin) const
+void DarkStyleImpl::drawFocusFrame(QPainter *p, QRect const &rect, int margin) const
 {
 	p->save();
 	p->setRenderHint(QPainter::Antialiasing);
@@ -708,7 +708,7 @@ void DarkStyle::drawFocusFrame(QPainter *p, QRect const &rect, int margin) const
 	p->restore();
 }
 
-void DarkStyle::drawButton(QPainter *p, const QStyleOption *option, bool mac_margin) const
+void DarkStyleImpl::drawButton(QPainter *p, const QStyleOption *option, bool mac_margin) const
 {
 	QRect rect = option->rect;
 	int w =	rect.width();
@@ -810,7 +810,7 @@ void DarkStyle::drawButton(QPainter *p, const QStyleOption *option, bool mac_mar
 	p->restore();
 }
 
-void DarkStyle::drawToolButton(QPainter *p, const QStyleOption *option) const
+void DarkStyleImpl::drawToolButton(QPainter *p, const QStyleOption *option) const
 {
 	p->save();
 
@@ -868,7 +868,7 @@ void DarkStyle::drawToolButton(QPainter *p, const QStyleOption *option) const
 	p->restore();
 }
 
-void DarkStyle::drawMenuBarBG(QPainter *p, const QStyleOption *option, QWidget const *widget) const
+void DarkStyleImpl::drawMenuBarBG(QPainter *p, const QStyleOption *option, QWidget const *widget) const
 {
 	const QRect bar = widget ? widget->rect() : option->rect;
 	int x = option->rect.x();
@@ -896,7 +896,7 @@ static QRect sliderRect(const QStyleOption *option, const QWidget *widget)
 	return widget ? widget->rect() : QRect();
 }
 
-int DarkStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const
+int DarkStyleImpl::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const
 {
 	int val = -1;
 	switch (metric) {
@@ -1041,7 +1041,7 @@ int DarkStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, const
  * @param rect
  * @return
  */
-QRect DarkStyle::indicatorRect(const QStyleOption *option, const QWidget *widget, QRect const &rect) const
+QRect DarkStyleImpl::indicatorRect(const QStyleOption *option, const QWidget *widget, QRect const &rect) const
 {
 	int w = proxy()->pixelMetric(PM_IndicatorWidth, option, widget);
 	int h = proxy()->pixelMetric(PM_IndicatorHeight, option, widget);
@@ -1054,7 +1054,7 @@ QRect DarkStyle::indicatorRect(const QStyleOption *option, const QWidget *widget
 	return {x, y, w, h};
 }
 
-QRect DarkStyle::subElementRect(SubElement r, const QStyleOption *opt, const QWidget *widget) const
+QRect DarkStyleImpl::subElementRect(SubElement r, const QStyleOption *opt, const QWidget *widget) const
 {
 	QRect rect = Base::subElementRect(r, opt, widget);
 	if (r == SE_HeaderLabel) {
@@ -1086,7 +1086,7 @@ static int sliderPosition(const QStyleOptionSlider &slider, int value, int span)
 	return int((distance * span + range / 2) / range);
 }
 
-QRect DarkStyle::subControlRect(ComplexControl cc, const QStyleOptionComplex *option, SubControl sc, const QWidget *widget) const
+QRect DarkStyleImpl::subControlRect(ComplexControl cc, const QStyleOptionComplex *option, SubControl sc, const QWidget *widget) const
 {
 	if (cc == CC_Slider && sc == SC_SliderGroove) {
 		return sliderRect(option, widget);
@@ -1186,7 +1186,7 @@ QRect DarkStyle::subControlRect(ComplexControl cc, const QStyleOptionComplex *op
 	return Base::subControlRect(cc, option, sc, widget);
 }
 
-int DarkStyle::styleHint(QStyle::StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *returnData) const
+int DarkStyleImpl::styleHint(QStyle::StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *returnData) const
 {
 	switch (hint) {
 	case SH_Slider_SnapToValue:
@@ -1256,12 +1256,12 @@ int DarkStyle::styleHint(QStyle::StyleHint hint, const QStyleOption *option, con
 	return Base::styleHint(hint, option, widget, returnData);
 }
 
-void DarkStyle::drawItemText(QPainter *painter, const QRect &rect, int flags, const QPalette &pal, bool enabled, const QString &text, QPalette::ColorRole textRole) const
+void DarkStyleImpl::drawItemText(QPainter *painter, const QRect &rect, int flags, const QPalette &pal, bool enabled, const QString &text, QPalette::ColorRole textRole) const
 {
 	MyCommonStyle<QCommonStyle>::drawItemText(painter, rect, flags, pal, enabled, text, textRole);
 }
 
-void DarkStyle::drawItemViewText(QPainter *p, const QStyleOptionViewItem *option, const QRect &rect) const
+void DarkStyleImpl::drawItemViewText(QPainter *p, const QStyleOptionViewItem *option, const QRect &rect) const
 {
 	if (rect.isEmpty()) {
 		return;
@@ -1274,7 +1274,7 @@ void DarkStyle::drawItemViewText(QPainter *p, const QStyleOptionViewItem *option
 	p->restore();
 }
 
-void DarkStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+void DarkStyleImpl::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
 #ifndef Q_OS_MAC
 	if (element == PE_FrameFocusRect) {
@@ -1567,7 +1567,7 @@ static QRect progressFillRect(const QStyleOptionProgressBar &bar)
 	return rect;
 }
 
-void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPainter *p, const QWidget *widget) const
+void DarkStyleImpl::drawControl(ControlElement ce, const QStyleOption *option, QPainter *p, const QWidget *widget) const
 {
 	if (ce == CE_PushButtonBevel || ce == CE_PushButtonLabel) {
 		if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
@@ -2551,7 +2551,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 	Base::drawControl(ce, option, p, widget);
 }
 
-void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex *option, QPainter *p, const QWidget *widget) const
+void DarkStyleImpl::drawComplexControl(ComplexControl cc, const QStyleOptionComplex *option, QPainter *p, const QWidget *widget) const
 {
 	if (cc == QStyle::CC_ComboBox) {
 		if (auto const *o = qstyleoption_cast<QStyleOptionComboBox const *>(option)) {
@@ -3006,7 +3006,7 @@ enum {
 	menuCheckMarkWidth   = 12  // checkmarks width on menus
 };
 
-QSize DarkStyle::sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size, const QWidget *widget) const
+QSize DarkStyleImpl::sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &size, const QWidget *widget) const
 {
 	//	return QProxyStyle::sizeFromContents(type, option, size, widget);
 

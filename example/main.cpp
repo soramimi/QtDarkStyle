@@ -16,13 +16,17 @@ int main(int argc, char *argv[])
 
 #if 1
 	QPluginLoader loader("darkstyleplugin");
-
-	DarkStyleInterface *plugin = dynamic_cast<DarkStyleInterface *>(loader.instance());
-	if (plugin) {
-		if (darkstyle) {
-            plugin->applyDarkStyle(&a);
-		} else {
-            plugin->applyLightStyle(&a);
+	
+	std::shared_ptr<DarkStyle> darkstyleimpl;
+	{
+		DarkStyleInterface *plugin = dynamic_cast<DarkStyleInterface *>(loader.instance());
+		if (plugin) {
+			darkstyleimpl = std::shared_ptr<DarkStyle>(plugin->create());
+			if (darkstyle) {
+				darkstyleimpl->applyDarkStyle(&a);
+			} else {
+				darkstyleimpl->applyLightStyle(&a);
+			}
 		}
 	}
 #endif

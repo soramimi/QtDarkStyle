@@ -4,30 +4,44 @@
 
 #include <QApplication>
 
-QStyle *DarkStylePlugin::createLightStyle()
+bool DarkStyle::open()
 {
-	return new DarkStyle(DarkStyle::Theme::Light);
+	return true;
 }
 
-QStyle *DarkStylePlugin::createDarkStyle()
+DarkStyle *DarkStylePlugin::create()
 {
-	return new DarkStyle(DarkStyle::Theme::Dark);
+	return new DarkStyle();
 }
 
-void DarkStylePlugin::applyDarkStyle(QApplication *app)
+void DarkStyle::applyDarkStyle(QApplication *app)
 {
-    QStyle *style = createDarkStyle();
-    app->setStyle(style);
-    app->setPalette(style->standardPalette());
+	QStyle *style = new DarkStyleImpl(DarkStyleImpl::Theme::Dark);
+	app->setStyle(style);
+	app->setPalette(style->standardPalette());
 }
 
-void DarkStylePlugin::applyLightStyle(QApplication *app)
+void DarkStyle::applyLightStyle(QApplication *app)
 {
-    QStyle *style = createLightStyle();
-    app->setStyle(style);
+	QStyle *style = new DarkStyleImpl(DarkStyleImpl::Theme::Light);
+	app->setStyle(style);
 #ifndef Q_OS_WIN
-    app->setPalette(style->standardPalette());
+	app->setPalette(style->standardPalette());
 #endif
 }
 
+void DarkStyle::drawFrame(QPainter *pr, int x, int y, int w, int h, QColor color_topleft, QColor color_bottomright)
+{
+	MyCommonStyleBase::drawFrame(pr, x, y, w, h, color_topleft, color_bottomright);
+}
+
+void DarkStyle::drawShadedFrame(QPainter *p, const QRect &rect, const QPalette &palette, QStyle::State state)
+{
+	MyCommonStyleBase::drawShadedFrame(p, rect, palette, state);
+}
+
+void DarkStyle::drawFrame(QPainter *pr, const QRect &r, const QColor &color_topleft, const QColor &color_bottomright)
+{
+	MyCommonStyleBase::drawFrame(pr, r, color_topleft, color_bottomright);
+}
 

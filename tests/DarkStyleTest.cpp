@@ -13,8 +13,8 @@
 class DarkStyleTest : public QObject {
 	Q_OBJECT
 
-	DarkStyle dark{DarkStyle::Theme::Dark};
-	DarkStyle light{DarkStyle::Theme::Light};
+	DarkStyleImpl dark{DarkStyleImpl::Theme::Dark};
+	DarkStyleImpl light{DarkStyleImpl::Theme::Light};
 	const QStyle &style = dark;
 
 	template<class Draw>
@@ -442,8 +442,8 @@ private slots:
 
 		const QColor white(Qt::white);
 		const QColor blue(180, 205, 255);
-		for (auto theme : {DarkStyle::Theme::Dark, DarkStyle::Theme::Light}) {
-			auto *active = new DarkStyle(theme, white);
+		for (auto theme : {DarkStyleImpl::Theme::Dark, DarkStyleImpl::Theme::Light}) {
+			auto *active = new DarkStyleImpl(theme, white);
 			QApplication::setStyle(active);
 			QApplication::setPalette(active->standardPalette());
 			Button button;
@@ -452,13 +452,13 @@ private slots:
 			const QPalette initial = QApplication::palette();
 			const QImage initialImage = bevel(*active);
 
-			DarkStyle other(theme, blue);
+			DarkStyleImpl other(theme, blue);
 			other.setThemeColor(Qt::green);
 			QCOMPARE(QApplication::palette(), initial);
 			for (const QColor &color : {blue, white}) {
 				const int paints = button.paints;
 				active->setThemeColor(color);
-				DarkStyle fresh(theme, color);
+				DarkStyleImpl fresh(theme, color);
 				QPalette expected;
 				fresh.polish(expected);
 				QCOMPARE(active->standardPalette(), expected);

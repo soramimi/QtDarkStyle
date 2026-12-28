@@ -1,14 +1,15 @@
 QMAKE_PROJECT_DEPTH = 0
 
-QT       += core gui widgets \
-	svg
+QT       += core gui widgets svg
 
-TARGET = darkstyleplugin
+CONFIG(release,debug|release):TARGET = darkstyleplugin
+CONFIG(debug,debug|release):TARGET = darkstyleplugind
+
 TEMPLATE = lib
 CONFIG += plugin
 CONFIG += c++17
 
-DESTDIR = $$PWD/_out
+DESTDIR = $$PWD/_bin
 macx:DESTDIR = $$PWD/_out/DarkStyleExampleApp.app/Contents/MacOS
 
 unix:QMAKE_CXXFLAGS += -Wall -Wextra -Werror=return-type -Werror=trigraphs -Wno-switch -Wno-reorder

@@ -13,7 +13,7 @@ public:
 	QImage im_pressed;
 };
 
-class DarkStyle : public MyCommonStyle<QCommonStyle> {
+class DarkStyleImpl : public MyCommonStyle<QCommonStyle> {
 	using Base = MyCommonStyle<QCommonStyle>;
 public:
 	using MyCommonStyle::Theme;
@@ -58,8 +58,8 @@ private:
 	qreal dpiScaled(qreal value, const QPaintDevice *device) const;
 	qreal dpiScaled(qreal value, const QStyleOption *option) const;
 public:
-	DarkStyle(Theme theme, QColor theme_color = Qt::white);
-	~DarkStyle() override;
+	DarkStyleImpl(Theme theme, QColor theme_color = Qt::white);
+	~DarkStyleImpl() override;
 
 	bool isDpiScalingEnabled() const;
 
