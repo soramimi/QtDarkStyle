@@ -3,6 +3,7 @@
 #include <QPainter>
 #include <QPixmapCache>
 #include <QSlider>
+#include <QTableView>
 #include <QtTest>
 #include <climits>
 
@@ -231,6 +232,36 @@ private slots:
 		QVERIFY(expectedDark != expectedLight);
 		QCOMPARE(controls(light), expectedLight);
 		QCOMPARE(controls(dark), expectedDark);
+	}
+
+	void itemBackground()
+	{
+		QTableView table;
+		table.resize(320, 160);
+		QStyleOptionViewItem option;
+		option.rect = QRect(12, 0, 80, 24);
+		auto panel = [&]() {
+			return render(table.size(), [&](QPainter *p) {
+				style.drawPrimitive(QStyle::PE_PanelItemViewItem, &option, p, &table);
+			});
+		};
+		option.state = QStyle::State_Selected;
+		table.setSelectionBehavior(QAbstractItemView::SelectColumns);
+		for (const QRect &cell : {QRect(12, 0, 80, 24), QRect(12, 50, 80, 24), QRect(-10, 85, 52, 24)}) {
+			option.rect = cell;
+			const QImage image = panel();
+			const int y = cell.center().y();
+			QVERIFY(image.pixelColor(cell.right() - 3, y).alpha() > 0);
+			QCOMPARE(image.pixelColor(cell.right() + 1, y).alpha(), 0);
+		}
+
+		table.setSelectionBehavior(QAbstractItemView::SelectRows);
+		option.rect = QRect(40, 30, 80, 24);
+		QVERIFY(panel().pixelColor(option.rect.center()).alpha() > 0);
+		option.backgroundBrush = Qt::red;
+		QCOMPARE(panel().pixelColor(option.rect.center()).alpha(), 255);
+		option.state = QStyle::State_Enabled;
+		QCOMPARE(panel().pixelColor(option.rect.center()), QColor(Qt::red));
 	}
 };
 

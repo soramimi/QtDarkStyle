@@ -1424,32 +1424,34 @@ void DarkStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opti
 		return;
 	}
 	if (element == PE_PanelItemViewItem) {
-		{
-			drawPrimitive(PE_PanelItemViewRow, option, painter, widget);
-		}
-		auto DrawSelectionFrame = [&](QRect const &r){
-			bool focus = widget && widget->hasFocus();
-			drawSelectedItemFrame(painter, r, focus);
-		};
-		if (auto const *tableview = qobject_cast<QTableView const *>(widget)) {
-			QAbstractItemView::SelectionBehavior selection_behavior = tableview->selectionBehavior();
-			if (option->state & State_Selected) {
+		drawPrimitive(PE_PanelItemViewRow, option, painter, widget);
+		if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option)) {
+			if (item->backgroundBrush.style() != Qt::NoBrush) {
 				painter->save();
-				painter->setClipRect(option->rect);
-				QRect r = widget->rect();
-				if (selection_behavior == QAbstractItemView::SelectionBehavior::SelectRows) {
-					r = QRect(r.x(), option->rect.y(), r.width(), option->rect.height());
-				} else if (selection_behavior == QAbstractItemView::SelectionBehavior::SelectColumns) {
-					r = QRect(option->rect.x(), r.y(), option->rect.y(), r.height());
-				}
-				DrawSelectionFrame(r);
+				painter->setBrushOrigin(item->rect.topLeft());
+				painter->fillRect(item->rect, item->backgroundBrush);
 				painter->restore();
 			}
-		} else {
-			if (option->state & State_Selected) {
-				DrawSelectionFrame(option->rect);
+		}
+		if (!(option->state & State_Selected) || option->rect.isEmpty()) {
+			return;
+		}
+
+		QRect frame = option->rect;
+		if (const auto *table = qobject_cast<const QTableView *>(widget)) {
+			const QRect viewport = table->viewport()->rect();
+			if (table->selectionBehavior() == QAbstractItemView::SelectRows) {
+				frame.setLeft(viewport.left());
+				frame.setRight(viewport.right());
+			} else if (table->selectionBehavior() == QAbstractItemView::SelectColumns) {
+				frame.setTop(viewport.top());
+				frame.setBottom(viewport.bottom());
 			}
 		}
+		painter->save();
+		painter->setClipRect(option->rect, Qt::IntersectClip);
+		drawSelectedItemFrame(painter, frame, widget && widget->hasFocus());
+		painter->restore();
 		return;
 	}
 	if (element == QStyle::PE_IndicatorBranch) {
@@ -2390,7 +2392,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 	if (ce == CE_ItemViewItem) {
 		if (auto const *o = qstyleoption_cast<QStyleOptionViewItem const *>(option)) {
 			p->save();
-			p->setClipRect(o->rect);
+			p->setClipRect(o->rect, Qt::IntersectClip);
 
 			QRect checkRect = subElementRect(SE_ItemViewItemCheckIndicator, o, widget);
 			QRect iconRect = subElementRect(SE_ItemViewItemDecoration, o, widget);
