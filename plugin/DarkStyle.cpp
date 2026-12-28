@@ -13,6 +13,7 @@
 #include <QSvgRenderer>
 #include <QTableWidget>
 #include <algorithm>
+#include <climits>
 #include "darkstylehelper.i"
 
 // #define THEME DarkStyle::Theme::Dark
@@ -1057,6 +1058,18 @@ QRect DarkStyle::subElementRect(SubElement r, const QStyleOption *opt, const QWi
 	return Base::subElementRect(r, opt, widget);
 }
 	
+static int sliderPosition(const QStyleOptionSlider &slider, int value, int span)
+{
+	const qint64 range = qint64(slider.maximum) - slider.minimum;
+	if (range <= INT_MAX) {
+		return QStyle::sliderPositionFromValue(slider.minimum, slider.maximum, value, span, slider.upsideDown);
+	}
+	// Qt 5 では int の範囲を超える差を正しく変換できない。
+	const qint64 offset = std::clamp(qint64(value) - slider.minimum, qint64(0), range);
+	const qint64 distance = slider.upsideDown ? range - offset : offset;
+	return int((distance * span + range / 2) / range);
+}
+
 QRect DarkStyle::subControlRect(ComplexControl cc, const QStyleOptionComplex *option, SubControl sc, const QWidget *widget) const
 {
 	if (cc == CC_Slider && sc == SC_SliderGroove) {
@@ -1071,8 +1084,7 @@ QRect DarkStyle::subControlRect(ComplexControl cc, const QStyleOptionComplex *op
 			const int span = pixelMetric(PM_SliderLength, o, widget);
 			const bool horizontal = o->orientation == Qt::Horizontal;
 			const int length = horizontal ? rect.width() : rect.height();
-			const int pos = sliderPositionFromValue(o->minimum, o->maximum, o->sliderPosition,
-													length - span, o->upsideDown);
+			const int pos = sliderPosition(*o, o->sliderPosition, length - span);
 			const QPoint offset = horizontal ? QPoint(pos, 0) : QPoint(0, pos);
 			return QRect(rect.topLeft() + offset, QSize(span, span));
 		}
@@ -1499,6 +1511,29 @@ void DarkStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opti
 		return;
 	}
 	Base::drawPrimitive(element, option, painter, widget);
+}
+
+static QRect progressFillRect(const QStyleOptionProgressBar &bar)
+{
+	const qint64 range = qint64(bar.maximum) - bar.minimum;
+	if (range <= 0 || bar.rect.isEmpty()) {
+		return {};
+	}
+	const qint64 value = std::clamp(qint64(bar.progress) - bar.minimum, qint64(0), range);
+	const bool horizontal = bar.state & QStyle::State_Horizontal;
+	QRect rect = bar.rect;
+	if (horizontal) {
+		rect.setWidth(int(rect.width() * value / range));
+		if (bar.invertedAppearance != (bar.direction == Qt::RightToLeft)) {
+			rect.moveRight(bar.rect.right());
+		}
+	} else {
+		rect.setHeight(int(rect.height() * value / range));
+		if (!bar.invertedAppearance) {
+			rect.moveBottom(bar.rect.bottom());
+		}
+	}
+	return rect;
 }
 
 void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPainter *p, const QWidget *widget) const
@@ -2182,35 +2217,17 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 				image = &m->progress_vert;
 			}
 
+			const QRect area = ce == CE_ProgressBarContents ? progressFillRect(*o) : o->rect;
+			if (area.isEmpty()) {
+				return;
+			}
 			p->save();
-
-			int x = option->rect.x();
-			int y = option->rect.y();
-			int w = option->rect.width();
-			int h = option->rect.height();
 			if (ce == CE_ProgressBarContents) {
-				int len = o->progress - o->minimum;
-				int div = o->maximum - o->minimum;
-				bool inv = o->invertedAppearance;
-				if (horz) {
-					int v = div > 0 ? (w * len / div) : 0;
-					if (inv) {
-						x = x + w - v;
-					}
-					w = v;
-				} else {
-					int v = div > 0 ? (h * len / div) : 0;
-					if (!inv) {
-						y = y + h - v;
-					}
-					h = v;
-				}
-				QRect r(x, y, w, h);
-				p->setClipRect(r);
-				p->fillRect(option->rect, color);
+				p->setClipRect(area, Qt::IntersectClip);
+				p->fillRect(area, color);
 			}
 			QPixmap pm;
-			QSize size(w, h);
+			const QSize size = area.size();
 			key = pixmapkey("progress_bar", key, size, themeColor());
 			if (!QPixmapCache::find(key, &pm)) {
 				QImage im = image->scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
@@ -2789,11 +2806,12 @@ void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex 
 
 			if (option->subControls & SC_SliderTickmarks) {
 				int tickSize = pixelMetric(PM_SliderTickmarkOffset, option, widget);
-				int available = pixelMetric(PM_SliderSpaceAvailable, o, widget);
+				const int len = pixelMetric(PM_SliderLength, o, widget);
+				const int available = std::max(0, (horizontal ? o->rect.width() : o->rect.height()) - len);
 				int interval = o->tickInterval;
 				if (interval <= 0) {
 					interval = o->singleStep;
-					if (QStyle::sliderPositionFromValue(o->minimum, o->maximum, interval, available) - QStyle::sliderPositionFromValue(o->minimum, o->maximum, 0, available) < 3) {
+					if (qint64(interval) * available < 3 * (qint64(o->maximum) - o->minimum)) {
 						interval = o->pageStep;
 					}
 				}
@@ -2801,16 +2819,14 @@ void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex 
 					interval = 1;
 				}
 
-				int v = o->minimum;
-				int len = pixelMetric(PM_SliderLength, o, widget);
-				while (v <= o->maximum + 1) {
-					if (v == o->maximum + 1 && interval == 1) break;
-					const int v2 = qMin(v, o->maximum);
-					int pos = sliderPositionFromValue(o->minimum, o->maximum,
-													  v2, (horizontal
-														   ? o->rect.width()
-														   : o->rect.height()) - len,
-													  o->upsideDown) + len / 2;
+				const qint64 end = qint64(o->maximum) + (interval > 1 ? 1 : 0);
+				const qint64 count = (end - o->minimum) / interval;
+				// 目盛り間隔が 1 px 未満なら、両端を含めて各ピクセルに 1 本ずつ描く。
+				const qint64 steps = std::min<qint64>(count, available);
+				for (qint64 i = 0; i <= steps; ++i) {
+					const qint64 index = steps ? i * count / steps : 0;
+					const int v2 = int(std::min<qint64>(o->minimum + index * interval, o->maximum));
+					const int pos = sliderPosition(*o, v2, available) + len / 2;
 					int extra = 2 - ((v2 == o->minimum || v2 == o->maximum) ? 1 : 0);
 
 					if (horizontal) {
@@ -2832,10 +2848,6 @@ void DarkStyle::drawComplexControl(ComplexControl cc, const QStyleOptionComplex 
 							p->drawLine(o->rect.right() - extra, pos, o->rect.right() - tickSize, pos);
 						}
 					}
-					// in the case where maximum is max int
-					int nextInterval = v + interval;
-					if (nextInterval < v) break;
-					v = nextInterval;
 				}
 			}
 			// draw handle

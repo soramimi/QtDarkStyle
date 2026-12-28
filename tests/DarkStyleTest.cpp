@@ -3,14 +3,34 @@
 #include <QPainter>
 #include <QSlider>
 #include <QtTest>
+#include <climits>
 
 class DarkStyleTest : public QObject {
 	Q_OBJECT
 
 	DarkStyle dark{DarkStyle::Theme::Dark};
+	DarkStyle light{DarkStyle::Theme::Light};
 	const QStyle &style = dark;
 
+	template<class Draw>
+	static QImage render(QSize size, Draw draw)
+	{
+		QImage image(size, QImage::Format_ARGB32);
+		image.fill(Qt::transparent);
+		QPainter painter(&image);
+		draw(&painter);
+		painter.end();
+		return image;
+	}
+
 private slots:
+	void initTestCase()
+	{
+		QPalette palette;
+		dark.polish(palette);
+		light.polish(palette);
+	}
+
 	void sliderLength()
 	{
 		QCOMPARE(style.pixelMetric(QStyle::PM_SliderLength), QCommonStyle().pixelMetric(QStyle::PM_SliderLength));
@@ -123,6 +143,58 @@ private slots:
 		style.drawItemText(&reference, rect, option.displayAlignment, option.palette, true, elided, QPalette::Text);
 		reference.end();
 		QCOMPARE(actual, expected);
+	}
+
+	void progressRange()
+	{
+		QStyleOptionProgressBar bar;
+		for (bool horizontal : {true, false}) {
+			bar.state.setFlag(QStyle::State_Horizontal, horizontal);
+			bar.rect = horizontal ? QRect(0, 0, 200, 24) : QRect(0, 0, 24, 200);
+			for (bool inverted : {true, false}) {
+				bar.invertedAppearance = inverted;
+				auto contents = [&](int minimum, int maximum, int value) {
+					bar.minimum = minimum;
+					bar.maximum = maximum;
+					bar.progress = value;
+					return render(bar.rect.size(), [&](QPainter *p) {
+						style.drawControl(QStyle::CE_ProgressBarContents, &bar, p);
+					});
+				};
+				const QImage half = contents(0, 100000000, 50000000);
+				for (int i = 0; i < 200; ++i) {
+					const QPoint point = horizontal ? QPoint(i, 12) : QPoint(12, i);
+					QCOMPARE(half.pixelColor(point).alpha() > 0, (i < 100) == (horizontal != inverted));
+				}
+				QCOMPARE(contents(INT_MIN, INT_MAX, 0), half);
+				QCOMPARE(contents(0, 100, 101), contents(0, 100, 100));
+				QCOMPARE(contents(0, 100, -1), contents(0, 100, 0));
+				QCOMPARE(contents(0, 0, 0), contents(0, 100, 0));
+			}
+		}
+	}
+
+	void sliderTickLimits()
+	{
+		QStyleOptionSlider slider;
+		slider.rect = QRect(0, 0, 200, 24);
+		slider.orientation = Qt::Horizontal;
+		slider.tickPosition = QSlider::TicksAbove;
+		slider.tickInterval = 1;
+		slider.subControls = QStyle::SC_SliderTickmarks;
+		auto ticks = [&](int min, int max) {
+			slider.minimum = min;
+			slider.maximum = max;
+			slider.sliderPosition = min;
+			return render(slider.rect.size(), [&](QPainter *p) {
+				style.drawComplexControl(QStyle::CC_Slider, &slider, p);
+			});
+		};
+		const QImage reference = ticks(0, 10);
+		QVERIFY(reference.pixelColor(12, 2).alpha() > 0);
+		QCOMPARE(ticks(INT_MAX - 10, INT_MAX), reference);
+		QCOMPARE(ticks(INT_MIN, INT_MIN + 10), reference);
+		QVERIFY(ticks(INT_MIN, INT_MAX).pixelColor(188, 2).alpha() > 0);
 	}
 };
 
