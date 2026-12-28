@@ -1,6 +1,5 @@
-#include "MainWindow.h"
-#include "MainWindow2.h"
 #include "../DarkStyleInterface.h"
+#include "MainWindow.h"
 #include <QApplication>
 #include <QPluginLoader>
 #include <QProgressBar>

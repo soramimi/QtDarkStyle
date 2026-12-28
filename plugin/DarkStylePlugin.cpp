@@ -7,12 +7,12 @@
 
 QStyle *DarkStylePlugin::createLightStyle()
 {
-	return new LightStyle();
+	return new DarkStyle(DarkStyle::Theme::Light);
 }
 
 QStyle *DarkStylePlugin::createDarkStyle()
 {
-	return new DarkStyle();
+	return new DarkStyle(DarkStyle::Theme::Dark);
 }
 
 void DarkStylePlugin::applyDarkStyle(QApplication *app)

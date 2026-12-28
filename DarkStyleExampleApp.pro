@@ -19,17 +19,14 @@ LIBS += -L$$PWD/_out/
 # -ldarkstyleplugin
 
 SOURCES += \
-        example/MainWindow2.cpp \
         example/main.cpp \
         example/MainWindow.cpp
 
 HEADERS += \
-        example/MainWindow.h \
-        example/MainWindow2.h
+        example/MainWindow.h
 
 FORMS += \
-        example/MainWindow.ui \
-        example/MainWindow2.ui
+        example/MainWindow.ui
 
 RESOURCES += \
     resources.qrc
