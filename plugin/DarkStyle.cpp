@@ -232,7 +232,6 @@ public:
 struct DarkStyle::Private {
 	
 	QColor theme_color;
-	bool images_loaded = false;
 
 	ScrollBarTextures hsb;
 	ScrollBarTextures vsb;
@@ -262,9 +261,7 @@ DarkStyle::DarkStyle(Theme theme, QColor theme_color)
 	: MyCommonStyle(theme)
 	, m(new Private)
 {
-// theme = Theme::Light;
-	// setTheme(theme);
-	setThemeColor(theme_color);
+	updateTheme(theme_color);
 }
 
 DarkStyle::~DarkStyle()
@@ -310,8 +307,9 @@ qreal DarkStyle::dpiScaled(qreal value, const QStyleOption *option) const
 
 void DarkStyle::setThemeColor(QColor const &color)
 {
-	m->theme_color = color;
-	m->images_loaded = false;
+	if (updateTheme(color) && QApplication::style() == this) {
+		QApplication::setPalette(m->palette);
+	}
 }
 
 QColor DarkStyle::themeColor() const
@@ -503,8 +501,6 @@ QImage DarkStyle::generateHoverImage(QImage const &source)
 
 void DarkStyle::loadImages()
 {
-	if (m->images_loaded) return;
-
 	m->button_normal         = loadColorizedImage(QLatin1String(":/darktheme/button/button_normal.png"), QLatin1String("normal"));
 	m->button_press          = loadColorizedImage(QLatin1String(":/darktheme/button/button_press.png"), QLatin1String("press"));
 
@@ -554,15 +550,22 @@ void DarkStyle::loadImages()
 	if (!m->checkbox_unchecked_svg->isValid()) m->checkbox_unchecked_svg.reset();
 	if (!m->radiobutton_checked_svg->isValid()) m->radiobutton_checked_svg.reset();
 	if (!m->radiobutton_unchecked_svg->isValid()) m->radiobutton_unchecked_svg.reset();
-
-	m->images_loaded = true;
 }
 
 void DarkStyle::polish(QPalette &palette)
 {
-	if (!themeColor().isValid()) {
-		setThemeColor(Qt::white);
+	// QApplication::setPalette() からも呼ばれるため、ここでは再生成しない。
+	palette = m->palette;
+}
+
+bool DarkStyle::updateTheme(const QColor &color)
+{
+	const QColor next = color.isValid() ? color : QColor(Qt::white);
+	if (next == m->theme_color) {
+		return false;
 	}
+	m->theme_color = next;
+	QPalette &palette = m->palette;
 	if (theme() == Theme::Dark) {
 		palette = QPalette(themeColor(64));
 		palette.setColor(QPalette::All, QPalette::Window, themeColor(48));
@@ -598,8 +601,8 @@ void DarkStyle::polish(QPalette &palette)
 
 	palette.setColor(QPalette::Normal, QPalette::Highlight, selectionColor());
 
-	m->palette = palette;
 	loadImages();
+	return true;
 }
 
 QPixmap DarkStyle::pixmapFromImage(const QImage &image, QSize size) const

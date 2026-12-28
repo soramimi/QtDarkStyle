@@ -33,6 +33,7 @@ private:
 	ButtonImages generateButtonImages(QString const &path);
 	QImage generateHoverImage(const QImage &source);
 	QPixmap pixmapFromImage(QImage const &image, QSize size) const;
+	bool updateTheme(const QColor &color);
 	void loadImages();
 
 	QColor selectionColor() const

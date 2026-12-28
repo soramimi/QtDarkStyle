@@ -3,6 +3,8 @@
 #include <QPainter>
 #include <QPixmapCache>
 #include <QProgressBar>
+#include <QPushButton>
+#include <QScopeGuard>
 #include <QSlider>
 #include <QTableView>
 #include <QtTest>
@@ -405,6 +407,71 @@ private slots:
 				bar.setTextVisible(false);
 				QCOMPARE(image(), hidden);
 			}
+		}
+	}
+
+	void themeColorChange()
+	{
+		const QString previousStyle = QApplication::style()->objectName();
+		const QPalette previousPalette = QApplication::palette();
+		const auto restore = qScopeGuard([&] {
+			QApplication::setStyle(previousStyle);
+			QApplication::setPalette(previousPalette);
+		});
+
+		class Button : public QPushButton {
+		public:
+			int paints = 0;
+			void paintEvent(QPaintEvent *event) override
+			{
+				++paints;
+				QPushButton::paintEvent(event);
+			}
+		};
+
+		auto bevel = [](const QStyle &s) {
+			QStyleOptionButton option;
+			option.rect = QRect(0, 0, 120, 32);
+			option.state = QStyle::State_Enabled;
+			option.palette = s.standardPalette();
+			QPixmapCache::clear();
+			return render(option.rect.size(), [&](QPainter *p) {
+				s.drawControl(QStyle::CE_PushButtonBevel, &option, p);
+			});
+		};
+
+		const QColor white(Qt::white);
+		const QColor blue(180, 205, 255);
+		for (auto theme : {DarkStyle::Theme::Dark, DarkStyle::Theme::Light}) {
+			auto *active = new DarkStyle(theme, white);
+			QApplication::setStyle(active);
+			QApplication::setPalette(active->standardPalette());
+			Button button;
+			button.show();
+			QTRY_VERIFY(button.paints > 0);
+			const QPalette initial = QApplication::palette();
+			const QImage initialImage = bevel(*active);
+
+			DarkStyle other(theme, blue);
+			other.setThemeColor(Qt::green);
+			QCOMPARE(QApplication::palette(), initial);
+			for (const QColor &color : {blue, white}) {
+				const int paints = button.paints;
+				active->setThemeColor(color);
+				DarkStyle fresh(theme, color);
+				QPalette expected;
+				fresh.polish(expected);
+				QCOMPARE(active->standardPalette(), expected);
+				QCOMPARE(QApplication::palette(), expected);
+				QTRY_VERIFY(button.paints > paints);
+				QCOMPARE(button.palette().color(QPalette::Button), expected.color(QPalette::Button));
+				const QImage current = bevel(*active);
+				QCOMPARE(current, bevel(fresh));
+				QCOMPARE(current == initialImage, color == white);
+			}
+			active->setThemeColor(QColor());
+			QCOMPARE(active->themeColor(), white);
+			QCOMPARE(QApplication::palette(), initial);
 		}
 	}
 };
