@@ -474,6 +474,58 @@ private slots:
 			QCOMPARE(QApplication::palette(), initial);
 		}
 	}
+
+	void ninePatchCache()
+	{
+		auto button = [&](QSize size, bool pressed) {
+			QStyleOptionButton option;
+			option.rect = QRect(QPoint(), size);
+			option.state = QStyle::State_Enabled;
+			option.state.setFlag(QStyle::State_Sunken, pressed);
+			option.palette = style.standardPalette();
+			return render(size, [&](QPainter *p) {
+				style.drawControl(QStyle::CE_PushButtonBevel, &option, p);
+			});
+		};
+
+		const QSize small(90, 24);
+		const QSize large(180, 36);
+		QPixmapCache::clear();
+		const QImage normal = button(small, false);
+		QCOMPARE(button(small, false), normal);
+		const QImage pressed = button(small, true);
+		QVERIFY(pressed != normal);
+		const QImage resized = button(large, false);
+		QCOMPARE(button(small, false), normal);
+		QPixmapCache::clear();
+		QCOMPARE(button(small, true), pressed);
+		QCOMPARE(button(large, false), resized);
+
+		QStyleOptionSlider scroll;
+		scroll.state = QStyle::State_Enabled | QStyle::State_Horizontal;
+		scroll.orientation = Qt::Horizontal;
+		scroll.palette = style.standardPalette();
+		scroll.minimum = 0;
+		scroll.maximum = 100;
+		scroll.sliderPosition = 40;
+		scroll.pageStep = 25;
+		scroll.subControls = QStyle::SC_All;
+		auto scrollBar = [&](int height) {
+			scroll.rect = QRect(0, 0, 240, height);
+			return render(scroll.rect.size(), [&](QPainter *p) {
+				style.drawComplexControl(QStyle::CC_ScrollBar, &scroll, p);
+			});
+		};
+		const QImage thin = scrollBar(16);
+		const QImage thick = scrollBar(24);
+		QCOMPARE(scrollBar(16), thin);
+		QCOMPARE(scrollBar(24), thick);
+		scroll.activeSubControls = QStyle::SC_ScrollBarSlider;
+		const QImage hover = scrollBar(24);
+		QVERIFY(hover != thick);
+		QPixmapCache::clear();
+		QCOMPARE(scrollBar(24), hover);
+	}
 };
 
 QTEST_MAIN(DarkStyleTest)

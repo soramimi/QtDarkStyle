@@ -101,11 +101,6 @@ QImage render_msdf_image(QImage const &msdfimage, QSize size)
 }
 
 
-struct TextureCacheItem {
-	QString key;
-	QPixmap pm;
-};
-
 QString pixmapKey(const QString &name, const QString &role, const QSize &size, DarkStyle::Theme theme, const QColor &color)
 {
 	return QStringLiteral("QtDarkStyle:%1:%2:%3:%4x%5:%6")
@@ -605,29 +600,37 @@ bool DarkStyle::updateTheme(const QColor &color)
 	return true;
 }
 
-QPixmap DarkStyle::pixmapFromImage(const QImage &image, QSize size) const
+QPixmap DarkStyle::pixmapFromImage(const QImage &image, QSize size, QSize ninePatchSize) const
 {
+	if (image.isNull() || size.isEmpty()) {
+		return {};
+	}
 	QString key = pixmapKey(image.text("name"), image.text("role"), size, theme(), themeColor());
+	if (ninePatchSize.isValid()) {
+		key += QStringLiteral(":9patch:%1x%2").arg(ninePatchSize.width()).arg(ninePatchSize.height());
+	}
 
 	QPixmap pm;
 	if (QPixmapCache::find(key, &pm)) {
 		return pm;
 	}
 
-	TextureCacheItem t;
-	t.key = key;
-	t.pm = QPixmap::fromImage(image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-	QPixmapCache::insert(key, t.pm);
-	return t.pm;
+	const QImage source = ninePatchSize.isValid()
+		? createImageFromNinePatchImage(image, ninePatchSize.width(), ninePatchSize.height())
+		: image;
+	if (source.isNull()) {
+		return {};
+	}
+	pm = QPixmap::fromImage(source.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+	QPixmapCache::insert(key, pm);
+	return pm;
 }
 
 void DarkStyle::drawNinePatchImage(QPainter *p, const QImage &image, const QRect &r, int w, int h) const
 {
-	QImage im = createImageFromNinePatchImage(image, w, h);
-	im.setText("name", image.text("name"));
-	im.setText("role", image.text("role"));
-	QPixmap pm = pixmapFromImage(im, r.size());
-	p->drawPixmap(r.x(), r.y(), pm);
+	if (w > 0 && h > 0) {
+		p->drawPixmap(r.topLeft(), pixmapFromImage(image, r.size(), QSize(w, h)));
+	}
 }
 
 void DarkStyle::drawGutter(QPainter *p, const QRect &r) const

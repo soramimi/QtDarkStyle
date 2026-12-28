@@ -32,7 +32,7 @@ private:
 	QImage loadColorizedImage(QString const &path, QString const &role = QString());
 	ButtonImages generateButtonImages(QString const &path);
 	QImage generateHoverImage(const QImage &source);
-	QPixmap pixmapFromImage(QImage const &image, QSize size) const;
+	QPixmap pixmapFromImage(QImage const &image, QSize size, QSize ninePatchSize = {}) const;
 	bool updateTheme(const QColor &color);
 	void loadImages();
 
