@@ -6,7 +6,7 @@ QT       += core gui widgets \
 TARGET = darkstyleplugin
 TEMPLATE = lib
 CONFIG += plugin
-CONFIG += c++11
+CONFIG += c++17
 
 DESTDIR = $$PWD/_out
 macx:DESTDIR = $$PWD/_out/DarkStyleExampleApp.app/Contents/MacOS
@@ -24,7 +24,7 @@ SOURCES += \
 	plugin/TraditionalWindowsStyleTreeControl.cpp
 
 HEADERS += \
-    ../DarkStyleInterface.h \
+    DarkStyleInterface.h \
 	plugin/LightStyle.h \
 	plugin/MyCommonStyle.h \
     plugin/NinePatch.h \

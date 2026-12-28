@@ -12,6 +12,7 @@
 #include <QProgressBar>
 #include <QSvgRenderer>
 #include <QTableWidget>
+#include <algorithm>
 #include "darkstylehelper.i"
 
 // #define THEME DarkStyle::Theme::Dark
