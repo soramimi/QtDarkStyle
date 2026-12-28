@@ -867,10 +867,11 @@ void DarkStyle::drawToolButton(QPainter *p, const QStyleOption *option) const
 
 void DarkStyle::drawMenuBarBG(QPainter *p, const QStyleOption *option, QWidget const *widget) const
 {
+	const QRect bar = widget ? widget->rect() : option->rect;
 	int x = option->rect.x();
-	int y = widget->y();
+	int y = bar.y();
 	int w = option->rect.width();
-	int h = widget->height();
+	int h = bar.height();
 
 	QColor color_bg = option->palette.color(QPalette::Window);
 	auto [color_lite, color_dark] = buttonColor(QStyle::State_Raised);
@@ -882,6 +883,14 @@ void DarkStyle::drawMenuBarBG(QPainter *p, const QStyleOption *option, QWidget c
 	gradient.setColorAt(1, color_bg);
 	p->fillRect(x, y, w, h, gradient);
 	p->fillRect(x, y + h - 1, w, 1, option->palette.color(QPalette::Dark));
+}
+
+static QRect sliderRect(const QStyleOption *option, const QWidget *widget)
+{
+	if (option && option->rect.isValid()) {
+		return option->rect;
+	}
+	return widget ? widget->rect() : QRect();
 }
 
 int DarkStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const
@@ -919,10 +928,13 @@ int DarkStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, const
 		}
 		val = 16;
 		break;
-	case PM_SliderLength:
-		val = std::min(widget->width(), widget->height());
-		return val; // Do not dpi-scale
-		//		break;
+	case PM_SliderLength: {
+		const QRect rect = sliderRect(option, widget);
+		if (!rect.isValid()) {
+			return Base::pixelMetric(metric, option, widget);
+		}
+		return std::min(rect.width(), rect.height()); // Do not dpi-scale
+	}
 	case PM_SliderThickness:
 		val = 15;
 		break;
@@ -1047,25 +1059,21 @@ QRect DarkStyle::subElementRect(SubElement r, const QStyleOption *opt, const QWi
 QRect DarkStyle::subControlRect(ComplexControl cc, const QStyleOptionComplex *option, SubControl sc, const QWidget *widget) const
 {
 	if (cc == CC_Slider && sc == SC_SliderGroove) {
-		return widget->rect();
+		return sliderRect(option, widget);
 	}
 	if (cc == CC_Slider && sc == SC_SliderHandle) {
 		if (auto const *o = qstyleoption_cast<QStyleOptionSlider const *>(option)) {
-			QRect rect;
-			int extent = std::min(widget->width(), widget->height());
-			int span = pixelMetric(PM_SliderLength, o, widget);
-			bool horizontal = o->orientation == Qt::Horizontal;
-			int sliderPos = sliderPositionFromValue(o->minimum, o->maximum,
-													o->sliderPosition,
-													(horizontal ? o->rect.width()
-																: o->rect.height()) - span,
-													o->upsideDown);
-			if (horizontal) {
-				rect.setRect(o->rect.x() + sliderPos, o->rect.y(), span, extent);
-			} else {
-				rect.setRect(o->rect.x(), o->rect.y() + sliderPos, extent, span);
+			const QRect rect = sliderRect(o, widget);
+			if (!rect.isValid()) {
+				return {};
 			}
-			return rect;
+			const int span = pixelMetric(PM_SliderLength, o, widget);
+			const bool horizontal = o->orientation == Qt::Horizontal;
+			const int length = horizontal ? rect.width() : rect.height();
+			const int pos = sliderPositionFromValue(o->minimum, o->maximum, o->sliderPosition,
+													length - span, o->upsideDown);
+			const QPoint offset = horizontal ? QPoint(pos, 0) : QPoint(0, pos);
+			return QRect(rect.topLeft() + offset, QSize(span, span));
 		}
 	}
 	if (cc == CC_GroupBox) {
@@ -1194,6 +1202,9 @@ int DarkStyle::styleHint(QStyle::StyleHint hint, const QStyleOption *option, con
 		return 225; // default from GtkMenu
 
 	case SH_WindowFrame_Mask:
+		if (!option || !option->rect.isValid()) {
+			return 0;
+		}
 		if (QStyleHintReturnMask *mask = qstyleoption_cast<QStyleHintReturnMask *>(returnData)) {
 			//left rounded corner
 			mask->region = option->rect;
@@ -1209,6 +1220,7 @@ int DarkStyle::styleHint(QStyle::StyleHint hint, const QStyleOption *option, con
 			mask->region -= QRect(option->rect.right() , option->rect.top() + 3, 1, 2);
 			return 1;
 		}
+		break;
 	default:
 		break;
 	}
