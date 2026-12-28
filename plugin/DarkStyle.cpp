@@ -1490,25 +1490,38 @@ void DarkStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opti
 		return;
 	}
 #endif
-	auto DrawCheckBox = [this](QPainter *painter, PrimitiveElement element, QStyleOption const *option){
-		QRect rect = option->rect;
-		bool checked = option->state & (State_Sunken | State_On);
-		if (element == PE_IndicatorCheckBox) {
-			if (checked) {
-				if (m->checkbox_checked_svg) m->checkbox_checked_svg->render(painter, rect);
-			} else {
-				if (m->checkbox_unchecked_svg) m->checkbox_unchecked_svg->render(painter, rect);
-			}
-		} else if (element == PE_IndicatorRadioButton) {
-			if (checked) {
-				if (m->radiobutton_checked_svg) m->radiobutton_checked_svg->render(painter, rect);
-			} else {
-				if (m->radiobutton_unchecked_svg) m->radiobutton_unchecked_svg->render(painter, rect);
-			}
+	if (element == PE_IndicatorCheckBox || element == PE_IndicatorItemViewItemCheck) {
+		const QRect rect = option->rect;
+		if (rect.isEmpty()) {
+			return;
 		}
-	};
-	if (element == PE_IndicatorCheckBox || element == PE_IndicatorRadioButton) {
-		DrawCheckBox(painter, element, option);
+		const bool partial = option->state & State_NoChange;
+		const bool checked = option->state & State_On;
+		const auto &svg = checked && !partial ? m->checkbox_checked_svg : m->checkbox_unchecked_svg;
+		painter->save();
+		if (!(option->state & State_Enabled)) {
+			painter->setOpacity(painter->opacity() * 0.5);
+		} else if (option->state & State_Sunken) {
+			painter->setOpacity(painter->opacity() * 0.8);
+		}
+		if (svg) {
+			svg->render(painter, rect);
+		}
+		if (partial) {
+			const QSize size(qMax(1, rect.width() * 5 / 8), qMax(1, rect.height() / 5));
+			QRect dash(QPoint(), size);
+			dash.moveCenter(rect.center());
+			painter->fillRect(dash, selectionColor());
+		}
+		painter->restore();
+		return;
+	}
+	if (element == PE_IndicatorRadioButton) {
+		const bool checked = option->state & (State_Sunken | State_On);
+		const auto &svg = checked ? m->radiobutton_checked_svg : m->radiobutton_unchecked_svg;
+		if (svg) {
+			svg->render(painter, option->rect);
+		}
 		return;
 	}
 	Base::drawPrimitive(element, option, painter, widget);
@@ -2406,7 +2419,7 @@ void DarkStyle::drawControl(ControlElement ce, const QStyleOption *option, QPain
 			if (o->features & QStyleOptionViewItem::HasCheckIndicator) {
 				QStyleOptionViewItem o2(*o);
 				o2.rect = checkRect;
-				o2.state = o2.state & ~QStyle::State_HasFocus;
+				o2.state &= ~(State_HasFocus | State_Off | State_NoChange | State_On);
 
 				switch (o->checkState) {
 				case Qt::Unchecked:

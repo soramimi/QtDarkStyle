@@ -263,6 +263,32 @@ private slots:
 		option.state = QStyle::State_Enabled;
 		QCOMPARE(panel().pixelColor(option.rect.center()), QColor(Qt::red));
 	}
+
+	void checkBoxStates()
+	{
+		for (const QStyle *s : {&dark, &light}) {
+			for (auto element : {QStyle::PE_IndicatorCheckBox, QStyle::PE_IndicatorItemViewItemCheck}) {
+				for (QStyle::State state : {QStyle::State(QStyle::State_Enabled), QStyle::State(),
+											QStyle::State_Enabled | QStyle::State_Sunken}) {
+					auto indicator = [&](QStyle::StateFlag flag) {
+						QStyleOptionButton box;
+						box.rect = QRect(0, 0, 16, 16);
+						box.palette = s->standardPalette();
+						box.state = state | flag;
+						return render(box.rect.size(), [&](QPainter *p) {
+							s->drawPrimitive(element, &box, p);
+						});
+					};
+					const QImage off = indicator(QStyle::State_Off);
+					const QImage partial = indicator(QStyle::State_NoChange);
+					const QImage on = indicator(QStyle::State_On);
+					QVERIFY(off != partial);
+					QVERIFY(partial != on);
+					QVERIFY(on != off);
+				}
+			}
+		}
+	}
 };
 
 QTEST_MAIN(DarkStyleTest)
